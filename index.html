@@ -10,7 +10,7 @@
 <body>
 
 <header class="top">
-  <h1>만지며 배우는 <b>사칙연산</b></h1>
+  <h1><span class="logo" aria-hidden="true"><i>+</i><i>−</i><i>×</i><i>÷</i></span>만지며 배우는 <b>사칙연산</b></h1>
   <nav class="tabs" id="tabs">
     <button type="button" data-tab="play" class="on">풀어 보기</button>
     <button type="button" data-tab="sheet">학습지 만들기</button>
@@ -34,10 +34,11 @@
 <!-- ───────── 풀어 보기 ───────── -->
 <main id="play">
   <section class="picker">
-    <div class="pick"><span class="cap">연산</span><div class="seg" id="opSeg"></div></div>
+    <div class="pick"><span class="cap">연산</span><div class="seg ops" id="opSeg"></div></div>
     <div class="pick"><span class="cap">수준</span><div class="seg" id="lvSeg"></div></div>
     <div class="pick"><span class="cap" id="optCap"></span><div class="seg" id="optSeg"></div></div>
     <div class="pick" id="kindPick"><span class="cap">구체물</span><div class="seg" id="kindSeg"></div></div>
+    <div class="pick" id="thingPick"><span class="cap">물건 모양</span><button type="button" class="thingbtn" id="thingBtn"></button></div>
   </section>
 
   <section class="work">
@@ -59,6 +60,7 @@
       <div class="stage" id="stage"></div>
 
       <div class="done" id="done" hidden>
+        <img class="done-star" src="vendor/twemoji/2b50.svg" alt="">
         <div class="done-txt"><b>정답이에요!</b><span id="doneEq"></span></div>
         <div id="doneFig"></div>
         <button type="button" class="primary big" id="nextProb">다음 문제 →</button>
@@ -66,7 +68,7 @@
     </div>
 
     <aside class="side">
-      <div class="score">맞힌 문제 <b id="score">0</b></div>
+      <div class="score"><span><img src="vendor/twemoji/2b50.svg" alt="">맞힌 문제</span><b id="score">0</b></div>
       <div class="pad" id="pad"></div>
       <button type="button" class="ghost wide" id="newBtn"></button>
     </aside>
@@ -76,7 +78,7 @@
 <!-- ───────── 학습지 만들기 ───────── -->
 <main id="sheet" hidden>
   <section class="picker sheet-ctl">
-    <div class="pick"><span class="cap">연산 (여러 개 고를 수 있어요)</span><div class="seg multi" id="wOps"></div></div>
+    <div class="pick"><span class="cap">연산 (여러 개 고를 수 있어요)</span><div class="seg multi ops" id="wOps"></div></div>
     <div class="pick"><span class="cap">수준</span><div class="seg" id="wLv"></div></div>
     <div class="pick"><span class="cap">받아올림·받아내림·나머지</span><div class="seg" id="wOpt"></div></div>
     <div class="pick"><span class="cap">모양</span><div class="seg" id="wFmt"></div></div>
@@ -87,13 +89,18 @@
     <div class="pick"><span class="cap">보기</span>
       <div class="seg multi" id="wFlags"></div>
     </div>
+    <div class="pick"><span class="cap">문제를 누르면</span><div class="seg" id="wMode"></div></div>
     <div class="pick grow"><span class="cap">제목</span><input type="text" id="wTitle" maxlength="24" placeholder="학습지 제목"></div>
-    <div class="pick end">
-      <button type="button" class="ghost" id="wNew"></button>
-      <button type="button" class="primary" id="wPrint"></button>
-    </div>
   </section>
-  <p class="tip">문제를 누르면 숫자를 고치거나 지울 수 있어요. 인쇄할 때 용지는 A4, 여백은 ‘없음’ 또는 ‘기본’으로 두세요.</p>
+  <div class="sheet-bar">
+    <button type="button" class="primary soft" id="wGrade">채점하기</button>
+    <button type="button" class="ghost" id="wClear">답 지우기</button>
+    <span class="sp"></span>
+    <button type="button" class="ghost" id="wNew"></button>
+    <button type="button" class="primary" id="wPrint"></button>
+  </div>
+  <p class="tip" id="wTip"></p>
+  <p class="wscore" id="wScore" aria-live="polite" hidden></p>
   <div class="pages-wrap" id="pagesWrap"><div class="pages" id="pages"></div></div>
 </main>
 
@@ -131,12 +138,13 @@
   <form method="dialog">
     <h2>설정</h2>
     <div class="pick"><span class="cap">말 빠르기</span><div class="seg" id="rateSeg"></div></div>
-    <div class="pick"><span class="cap">물건 고르기</span><div class="things" id="things"></div></div>
+    <div class="pick"><span class="cap">물건 모양 고르기</span><div class="things" id="things"></div></div>
     <div class="pick"><span class="cap">화면</span><button type="button" class="ghost" id="fullBtn">전체 화면으로 보기</button></div>
     <div class="dlg-btns"><span class="sp"></span><button type="submit" class="primary">닫기</button></div>
   </form>
 </dialog>
 
+<div class="wpad" id="wPad" hidden></div>
 <div id="fx" aria-hidden="true"></div>
 
 <script src="vendor/confetti.browser.min.js"></script>

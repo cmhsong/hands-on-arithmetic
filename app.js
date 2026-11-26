@@ -12,7 +12,7 @@ const OPS = {
   sub: { sym: '−', name: '뺄셈', say: '빼기' },
   mul: { sym: '×', name: '곱셈', say: '곱하기' },
   div: { sym: '÷', name: '나눗셈', say: '나누기' },
-  bond: { sym: '⑂', name: '가르기·모으기', say: '' },
+  bond: { sym: '∧', name: '가르기·모으기', say: '' },
 };
 const OPT = {
   add: ['받아올림', [['no', '없음'], ['yes', '있음'], ['mix', '섞어서']]],
@@ -21,10 +21,17 @@ const OPT = {
   div: ['나머지', [['no', '없음'], ['yes', '있음'], ['mix', '섞어서']]],
   bond: ['종류', [['no', '가르기'], ['yes', '모으기'], ['mix', '섞어서']]],
 };
-const LEVELS = [[1, '한 자리'], [2, '두 자리'], [3, '세 자리'], [4, '네 자리']];
+const LEVELS = [[1, '한 자리<small>7</small>'], [2, '두 자리<small>35</small>'], [3, '세 자리<small>248</small>'], [4, '네 자리<small>1326</small>']];
 const KINDS = [['obj', '물건'], ['block', '수모형'], ['money', '돈']];
-const THINGS = [['1f34e', '사과'], ['1f353', '딸기'], ['1f34a', '귤'], ['1f36a', '과자'], ['1f36c', '사탕'],
-  ['2b50', '별'], ['1f4d5', '책'], ['26bd', '공'], ['1f95a', '달걀'], ['1f33c', '꽃']];
+const THING_GROUPS = [
+  ['과일·채소', [['1f34e', '사과'], ['1f353', '딸기'], ['1f34a', '귤'], ['1f34c', '바나나'], ['1f347', '포도'], ['1f349', '수박'], ['1f351', '복숭아'], ['1f352', '체리'], ['1f955', '당근']]],
+  ['간식', [['1f36a', '과자'], ['1f36c', '사탕'], ['1f369', '도넛'], ['1f9c1', '컵케이크'], ['1f35e', '빵'], ['1f95a', '달걀']]],
+  ['물건', [['1f4d5', '책'], ['270f', '연필'], ['26bd', '축구공'], ['1f3c0', '농구공'], ['1f388', '풍선'], ['1f9f8', '곰 인형'], ['1f697', '자동차'], ['1f511', '열쇠']]],
+  ['동물·자연', [['1f425', '병아리'], ['1f41f', '물고기'], ['1f436', '강아지'], ['1f431', '고양이'], ['1f33c', '꽃'], ['1f340', '클로버']]],
+  ['도형', [['1f535', '동그라미'], ['1f53a', '세모'], ['1f7e9', '네모'], ['1f536', '마름모'], ['2764', '하트'], ['2b50', '별'], ['1f7e3', '보라 동그라미']]],
+];
+const THINGS = THING_GROUPS.flatMap(g => g[1]);
+const thingName = c => (THINGS.find(t => t[0] === c) || ['', '물건'])[1];
 /* 수를 일, 이, 삼 … 방식(한자어 수)으로 읽기 */
 function sino(n) {
   if (n === 0) return '영';
@@ -51,7 +58,7 @@ const KEY = 'sachik-v1';
 const FS = [0.9, 1, 1.2, 1.45], ZM = [14, 16, 18.5, 21.5], RATES = [[0.7, '느리게'], [0.9, '보통'], [1.1, '빠르게']];
 const S = Object.assign({
   op: 'add', level: 1, opt: { add: 'no', sub: 'no', mul: 'mix', div: 'no', bond: 'mix' },
-  kind: 'obj', thing: '1f34e', fs: 1, zm: 1, voice: true, rate: 0.9,
+  kind: 'obj', thing: 'mix', fs: 1, zm: 1, voice: true, rate: 0.9,
 }, load());
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 저장 못 해도 계속 */ } }
@@ -178,15 +185,16 @@ function validate(op, a, b) {
 }
 
 /* ───────── 조각 ───────── */
-let kindNow = 'obj';
+let kindNow = 'obj', thingNow = '1f34e';
+const pickThing = () => S.thing === 'mix' || !THINGS.some(t => t[0] === S.thing) ? THINGS[Math.floor(Math.random() * THINGS.length)][0] : S.thing;
 function effKind(p) {
   if (p.op === 'bond') return 'obj';
   const mx = Math.max(p.a, p.op === 'add' ? p.a + p.b : p.op === 'mul' ? p.a * p.b : p.a);
   return S.kind === 'obj' && mx >= 100 ? 'block' : S.kind;
 }
-function pieceHTML(u, kind) {
+function pieceHTML(u, kind, thing = thingNow) {
   if (kind === 'obj') {
-    const img = `<img src="vendor/twemoji/${S.thing}.svg" alt="" draggable="false">`;
+    const img = `<img src="vendor/twemoji/${thing}.svg" alt="" draggable="false">`;
     return `<i class="pc k-obj u${u}">${u === 1 ? img : img.repeat(10)}</i>`;
   }
   if (kind === 'money') return `<i class="pc k-money u${u}"><b>${u}</b></i>`;
@@ -313,7 +321,7 @@ async function act(fn, text) {
   refresh();
 }
 const lowBundle = z => [...z.units].reverse().find(u => z.n[u] >= 10 && z.units.includes(u * 10));
-const bundleStep = z => { const u = lowBundle(z); return u ? { kind: 'bundle', u, label: bundleLabel(), say: bundleSay(u), run: () => bundle(z.id, u) } : null; };
+const bundleStep = z => { const u = lowBundle(z); return u ? { kind: 'bundle', u, hint: [[z.id, u]], label: bundleLabel(), say: bundleSay(u), run: () => bundle(z.id, u) } : null; };
 function tapSum(u) {
   const z = Z.S;
   if (z.n[u] >= 10 && z.units.includes(u * 10)) act(() => bundle('S', u), bundleSay(u));
@@ -334,7 +342,7 @@ const Add = {
     if (Z[z].n[u] > 0) { move(z, 'S', u, 1, o); countSay(total(Z.S), u); }
   },
   step() {
-    if (total(Z.A) + total(Z.B) > 0) return { kind: 'gather', label: '모두 모으기', say: `${P.a}${josa(P.a, '과', '와')} ${P.b}${josa(P.b, '을', '를')} 모아요.`, run: () => batch(allMoves(['A', 'B'], 'S')) };
+    if (total(Z.A) + total(Z.B) > 0) return { kind: 'gather', hint: [['A'], ['B']], label: '모두 모으기', say: `${P.a}${josa(P.a, '과', '와')} ${P.b}${josa(P.b, '을', '를')} 모아요.`, run: () => batch(allMoves(['A', 'B'], 'S')) };
     return bundleStep(Z.S);
   },
   msg(st) {
@@ -364,8 +372,8 @@ const Sub = {
     const A = Z.A, T = Z.T, need = P.b - total(T);
     if (need <= 0) return null;
     const up = [...A.units].reverse();
-    const mv = (u, k) => ({ kind: 'take', label: '빼기', say: `${u * k}${josa(u * k, '을', '를')} 빼요.`, run: () => { const pr = move('A', 'T', u, k); this.upd(); return pr; } });
-    const sp = v => ({ kind: 'split', u: v, label: splitLabel(), say: splitSay(v), run: () => split('A', v) });
+    const mv = (u, k) => ({ kind: 'take', hint: [['A', u]], label: '빼기', say: `${u * k}${josa(u * k, '을', '를')} 빼요.`, run: () => { const pr = move('A', 'T', u, k); this.upd(); return pr; } });
+    const sp = v => ({ kind: 'split', u: v, hint: [['A', v]], label: splitLabel(), say: splitSay(v), run: () => split('A', v) });
     if (A.units.every(u => T.n[u] <= dig(P.b, u))) {       // 일의 자리부터 차례로
       for (const u of up) {
         const nd = dig(P.b, u) - T.n[u];
@@ -408,8 +416,8 @@ const Mul = {
     if (total(Z[z]) > 0) batch(allMoves([z], 'S'));
   },
   step() {
-    if (this.k < P.b) return { kind: 'fill', label: '한 묶음 놓기', run: () => this.fillNext() };
-    if (this.ids().some(id => total(Z[id]) > 0)) return { kind: 'gather', label: '모두 모으기', say: `${P.a}씩 ${P.b}묶음을 모두 모아요.`, run: () => batch(allMoves(this.ids(), 'S')) };
+    if (this.k < P.b) return { kind: 'fill', hint: [['G' + (this.k + 1)]], label: '한 묶음 놓기', run: () => this.fillNext() };
+    if (this.ids().some(id => total(Z[id]) > 0)) return { kind: 'gather', hint: this.ids().map(id => [id]), label: '모두 모으기', say: `${P.a}씩 ${P.b}묶음을 모두 모아요.`, run: () => batch(allMoves(this.ids(), 'S')) };
     return bundleStep(Z.S);
   },
   msg(st) {
@@ -447,8 +455,8 @@ const Div = {
     const A = Z.A, u = A.units.find(x => A.n[x] > 0);
     if (!u) return null;
     const n = A.n[u];
-    if (n >= P.b) return { kind: 'deal', label: '똑같이 나누어 주기', say: `${P.b}곳에 똑같이 나누어 줘요.`, run: () => this.deal(u, Math.floor(n / P.b)) };
-    if (u > 1) return { kind: 'split', label: splitLabel(), say: splitSay(u), run: () => Promise.all(Array.from({ length: n }, () => split('A', u))) };
+    if (n >= P.b) return { kind: 'deal', hint: [['A', u]], label: '똑같이 나누어 주기', say: `${P.b}곳에 똑같이 나누어 줘요.`, run: () => this.deal(u, Math.floor(n / P.b)) };
+    if (u > 1) return { kind: 'split', hint: [['A', u]], label: splitLabel(), say: splitSay(u), run: () => Promise.all(Array.from({ length: n }, () => split('A', u))) };
     return null;
   },
   msg(st) {
@@ -479,11 +487,11 @@ const Bond = {
   step() {
     if (P.t === 'split') {
       const need = P.b - Z.L.n[1];
-      if (need > 0 && Z.W.n[1] >= need) return { kind: 'split', label: '가르기', say: `${P.b}${josa(P.b, '을', '를')} 왼쪽으로 옮겨요.`, run: () => move('W', 'L', 1, need) };
-      if (Z.W.n[1] > 0) return { kind: 'split', label: '가르기', say: '남은 것을 오른쪽으로 옮겨요.', run: () => move('W', 'R', 1, Z.W.n[1]) };
+      if (need > 0 && Z.W.n[1] >= need) return { kind: 'split', hint: [['W']], label: '가르기', say: `${P.b}${josa(P.b, '을', '를')} 왼쪽으로 옮겨요.`, run: () => move('W', 'L', 1, need) };
+      if (Z.W.n[1] > 0) return { kind: 'split', hint: [['W']], label: '가르기', say: '남은 것을 오른쪽으로 옮겨요.', run: () => move('W', 'R', 1, Z.W.n[1]) };
       return null;
     }
-    if (Z.L.n[1] + Z.R.n[1] > 0) return { kind: 'gather', label: '모으기', say: `${P.b}${josa(P.b, '과', '와')} ${P.a - P.b}${josa(P.a - P.b, '을', '를')} 모아요.`, run: () => batch(allMoves(['L', 'R'], 'W')) };
+    if (Z.L.n[1] + Z.R.n[1] > 0) return { kind: 'gather', hint: [['L'], ['R']], label: '모으기', say: `${P.b}${josa(P.b, '과', '와')} ${P.a - P.b}${josa(P.a - P.b, '을', '를')} 모아요.`, run: () => batch(allMoves(['L', 'R'], 'W')) };
     return null;
   },
   msg(st) {
@@ -512,6 +520,8 @@ function loadProblem(p, speak = true) {
   P = p; solved = false; tries = 0; busy = false; Z = {};
   stage.innerHTML = ''; fx.innerHTML = ''; $('#done').hidden = true;
   kindNow = effKind(p);
+  if (!p.thing) p.thing = pickThing();
+  thingNow = p.thing;
   stage.className = 'stage s-' + kindNow;
   stage.style.fontSize = stageSize(p, kindNow) + 'rem';
   const big = Math.max(p.a, answers(p)[0]) >= 10 && p.op !== 'bond';
@@ -536,6 +546,12 @@ function refresh() {
   nb.textContent = st ? st.label : counts ? '다 했어요' : '개수 세어 보기';
   nb.disabled = !st && counts;
   $('#msg').textContent = solved ? '잘했어요! 다음 문제를 풀어 보세요.' : ctrl.msg(st);
+  $$('.cell.hint', stage).forEach(c => c.classList.remove('hint', 'hand'));
+  if (st && st.hint && !solved) {
+    const cs = st.hint.flatMap(([z, u]) => !Z[z] ? [] : Z[z].units.filter(x => (!u || x === u) && (Z[z].n[x] > 0 || Z[z].el.classList.contains('empty'))).map(x => Z[z].pcs[x].parentNode));
+    cs.forEach(c => c.classList.add('hint'));
+    if (cs[0]) cs[0].classList.add('hand');
+  }
   const ans = st ? [] : ctrl.ans();
   Object.values(Z).forEach(z => z.el.classList.toggle('ans', ans.includes(z.id)));
 }
@@ -630,7 +646,10 @@ function check() {
   if (tries >= 2) { stage.classList.add('show-counts'); refresh(); }
 }
 function bondFig(type, w, l, r, hl = '') {
-  const bn = (v, k) => `<span class="bn${hl === k ? ' hl' : ''}${v && v.sq ? ' sq' : ''}">${v && v.h !== undefined ? v.h : v}</span>`;
+  const bn = (v, k) => {
+    const o = v !== null && typeof v === 'object' ? v : { h: v };
+    return `<span class="bn${hl === k ? ' hl' : ''}${o.sq ? ' sq' : ''}${o.q !== undefined ? ' ans' : ''}"${o.q !== undefined ? ` data-q="${o.q}" data-f="0"` : ''}>${o.h ?? ''}</span>`;
+  };
   const parts = `<div class="bfp">${bn(l, 'l')}${bn(r, 'r')}</div>`;
   const sv = `<svg viewBox="0 0 100 30" preserveAspectRatio="none"><path d="${type === 'split' ? 'M50 0L24 30M50 0L76 30' : 'M24 0L50 30M76 0L50 30'}"/></svg>`;
   return `<div class="bf">${type === 'split' ? bn(w, 'w') + sv + parts : parts + sv + bn(w, 'w')}</div>`;
@@ -685,19 +704,24 @@ function seg(el, items, cur, on) {
   el.innerHTML = items.map(([v, l]) => `<button type="button" data-v="${v}" class="${isOn(String(v)) || isOn(v) ? 'on' : ''}" aria-pressed="${isOn(String(v)) || isOn(v)}">${l}</button>`).join('');
   el.onclick = e => { const b = e.target.closest('button'); if (b) on(b.dataset.v); };
 }
-const opItems = () => Object.entries(OPS).map(([k, v]) => [k, k === 'bond' ? v.name : `<span class="sym">${v.sym}</span>${v.name}`]);
+const opItems = () => Object.entries(OPS).map(([k, v]) => [k, `<span class="sym">${v.sym}</span>${v.name}`]);
 function renderPicker() {
   seg($('#opSeg'), opItems(), S.op, v => { S.op = v; if (v === 'bond' && S.level > 2) S.level = 1; pick(); });
-  seg($('#lvSeg'), S.op === 'bond' ? [[1, '10까지'], [2, '20까지']] : LEVELS, S.level, v => { S.level = +v; pick(); });
+  seg($('#lvSeg'), S.op === 'bond' ? [[1, '10까지<small>7</small>'], [2, '20까지<small>15</small>']] : LEVELS, S.level, v => { S.level = +v; pick(); });
   $('#optCap').textContent = OPT[S.op][0];
   seg($('#optSeg'), OPT[S.op][1], S.opt[S.op], v => { S.opt[S.op] = v; pick(); });
   $('#kindPick').hidden = S.op === 'bond';
+  $('#thingPick').hidden = !(S.op === 'bond' || S.kind === 'obj');
+  $('#thingBtn').innerHTML = S.thing === 'mix' || !THINGS.some(t => t[0] === S.thing)
+    ? `<span class="mixdots"><img src="vendor/twemoji/1f34e.svg" alt=""><img src="vendor/twemoji/1f535.svg" alt=""><img src="vendor/twemoji/1f425.svg" alt=""></span>문제마다 바꾸기`
+    : `<img src="vendor/twemoji/${S.thing}.svg" alt="">${thingName(S.thing)}`;
+  if (!$('#play').hidden) document.body.dataset.op = S.op;
   seg($('#kindSeg'), KINDS, S.kind, v => { S.kind = v; save(); renderPicker(); renderSheet(); if (P) loadProblem(P, false); });
 }
 function pick() { save(); renderPicker(); newProblem(); }
 
 /* ───────── 학습지 ───────── */
-const W = { ops: ['add'], level: 1, opt: 'no', fmt: 'h', pages: 1, big: false, key: true, seed: 1000 + Math.floor(Math.random() * 9000), list: [], title: '' };
+const W = { mode: 'solve', act: null, graded: false, ops: ['add'], level: 1, opt: 'no', fmt: 'h', pages: 1, big: false, key: true, seed: 1000 + Math.floor(Math.random() * 9000), list: [], title: '' };
 const perPage = () => W.fmt === 'h' ? (W.big ? 14 : 20) : W.fmt === 'v' ? (W.big ? 9 : 16) : (W.level >= 3 ? 4 : 6);
 const sheetGen = (op, r) => gen(op, op === 'bond' ? Math.min(W.level, 2) : W.level, op === 'bond' ? 'mix' : W.opt, r,
   W.fmt === 'pic' ? { 1: 9, 2: 4, 3: 3, 4: 3 }[W.level] : 9);
@@ -712,23 +736,35 @@ function makeList() {
   }
 }
 const autoTitle = () => (W.ops.join() === 'add,sub,mul,div' ? '사칙연산' : W.ops.length > 2 ? '여러 가지 셈' : W.ops.map(o => OPS[o].name).join('·')) + ' 연습';
-const blank = (v) => `<i class="blank" style="--bw:${(String(v).length * 0.62 + 1.1).toFixed(2)}em"></i>`;
-function eqHTML(p, fillAns) {
-  const A = answers(p), f = (i) => fillAns ? `<b>${A[i]}</b>` : blank(A[i]);
+/* 답 칸: 화면에서 눌러 숫자를 넣을 수 있다 (p.in 에 저장) */
+const inVal = (p, k) => (p.in && p.in[k]) || '';
+const slot = (p, qi, k, cls, style = '') => `<i class="${cls} ans" data-q="${qi}" data-f="${k}"${style ? ` style="${style}"` : ''}>${inVal(p, k)}</i>`;
+const blank = (p, qi, k, v) => slot(p, qi, k, 'blank', `--bw:${(String(v).length * 0.62 + 1.1).toFixed(2)}em`);
+function mark(p) {
+  if (!W.graded) return '';
+  const A = answers(p);
+  if (A.every((_, k) => inVal(p, k) === '')) return '';
+  return A.every((a, k) => inVal(p, k) !== '' && +inVal(p, k) === a) ? ' right' : ' wrong';
+}
+function eqHTML(p, fillAns, qi) {
+  const A = answers(p), f = (i) => fillAns ? `<b>${A[i]}</b>` : blank(p, qi, i, A[i]);
   if (p.op === 'bond') {
     const q = p.a - p.b;
     return p.t === 'split' ? `${p.a}${josa(p.a, '은', '는')} ${p.b}${josa(p.b, '과', '와')} ${f(0)}` : `${p.b}${josa(p.b, '과', '와')} ${q}${josa(q, '을', '를')} 모으면 ${f(0)}`;
   }
   return `${p.a} ${OPS[p.op].sym} ${p.b} = ${f(0)}` + (A.length > 1 ? ` … ${f(1)}` : '');
 }
-function vHTML(p) {
-  if (p.op === 'bond') return p.t === 'split' ? bondFig('split', p.a, p.b, '') : bondFig('merge', '', p.b, p.a - p.b);
-  if (p.op === 'div') return `<div class="vdiv"><span class="vd">${p.b}</span><span class="vdd">${p.a}</span></div>`;
-  return `<div class="veq"><div class="vr">${p.a}</div><div class="vr"><span class="vop">${OPS[p.op].sym}</span>${p.b}</div><div class="vans"></div></div>`;
+function vHTML(p, qi) {
+  const s0 = { q: qi, h: inVal(p, 0) };
+  if (p.op === 'bond') return p.t === 'split' ? bondFig('split', p.a, p.b, s0) : bondFig('merge', s0, p.b, p.a - p.b);
+  if (p.op === 'div') return `<div class="vdivw"><div class="vdiv"><span class="vd">${p.b}</span><span class="vdd">${slot(p, qi, 0, 'vq')}${p.a}</span></div>` +
+    (p.a % p.b ? `<div class="vrem">나머지 ${blank(p, qi, 1, p.a % p.b)}</div>` : '') + '</div>';
+  return `<div class="veq"><div class="vr">${p.a}</div><div class="vr"><span class="vop">${OPS[p.op].sym}</span>${p.b}</div>${slot(p, qi, 0, 'vans')}</div>`;
 }
-function picHTML(p) {
+function picHTML(p, qi) {
   const kind = effKind(p);
-  const grp = n => UNITS.filter(u => dig(n, u) > 0).map(u => `<span class="pg">${pieceHTML(u, kind).repeat(dig(n, u))}</span>`).join('');
+  const th = S.thing === 'mix' || !THINGS.some(t => t[0] === S.thing) ? THINGS[(W.seed + qi * 7) % THINGS.length][0] : S.thing;
+  const grp = n => UNITS.filter(u => dig(n, u) > 0).map(u => `<span class="pg">${pieceHTML(u, kind, th).repeat(dig(n, u))}</span>`).join('');
   const num = n => `<span class="pn">${grp(n)}</span>`;
   const wt = x => kind === 'obj' ? dig(x, 10) * 2.6 + dig(x, 1) : dsum(x);
   const n = { add: wt(p.a) + wt(p.b), sub: wt(p.a), mul: wt(p.a) * p.b, div: wt(p.a), bond: p.a }[p.op];
@@ -742,20 +778,29 @@ function picHTML(p) {
   let h;
   if (p.op === 'add') h = `<div class="pic ${W.level >= 3 || n > 20 ? 'col' : 'row'}">${num(p.a)}<b class="ps">+</b>${num(p.b)}</div>`;
   else if (p.op === 'sub') h = `<div class="pic">${num(p.a)}</div>`;
+  else if (p.op === 'mul' && W.level === 1) {
+    const cols = p.b <= 3 ? p.b : p.b === 4 ? 2 : 3, rows = Math.ceil(p.b / cols), boxW = (79 - (cols - 1) * 3) / cols - 4;
+    for (fs = 22; fs > 6; fs -= 0.5) {
+      const em = fs * 0.353, per = Math.max(1, Math.floor((boxW + 0.2 * em) / (1.2 * em)));
+      if (rows * (Math.ceil(p.a / per) * 1.2 * em + 3.5) + (rows - 1) * 2 <= (W.big ? 36 : 41)) break;
+    }
+    h = `<div class="pic mulg" style="--c:${cols}">${`<span class="pbox">${num(p.a)}</span>`.repeat(p.b)}</div>`;
+  }
   else if (p.op === 'mul') h = `<div class="pic">${`<span class="pbox">${num(p.a)}</span>`.repeat(p.b)}</div>`;
   else if (p.op === 'div') h = `<div class="pic">${num(p.a)}</div><div class="pic">${'<span class="pbox empty"></span>'.repeat(p.b)}</div>`;
   else {
-    const o = k => ({ sq: true, h: `<span class="pg">${pieceHTML(1, 'obj').repeat(k)}</span><small>${k}</small>` });
+    const o = k => ({ sq: true, h: `<span class="pg">${pieceHTML(1, 'obj', th).repeat(k)}</span><small>${k}</small>` });
     fs = p.a <= 10 ? 13 : 10;
-    h = p.t === 'split' ? bondFig('split', o(p.a), p.b, '') : bondFig('merge', '', o(p.b), o(p.a - p.b));
+    const s0 = { q: qi, h: inVal(p, 0) };
+    h = p.t === 'split' ? bondFig('split', o(p.a), p.b, s0) : bondFig('merge', s0, o(p.b), o(p.a - p.b));
   }
   return `<div class="picwrap" style="font-size:${fs.toFixed(1)}pt">${h}</div>`;
 }
 function qHTML(p, i) {
-  const n = `<span class="qn">${i + 1}</span>`;
-  if (W.fmt === 'h') return `<div class="q" data-i="${i}">${n}<span class="heq">${eqHTML(p)}</span></div>`;
-  if (W.fmt === 'v') return `<div class="q${p.op === 'bond' ? ' bondq' : ''}" data-i="${i}">${n}${vHTML(p)}</div>`;
-  return `<div class="q" data-i="${i}">${n}${picHTML(p)}${p.op === 'bond' ? '' : `<span class="heq">${eqHTML(p)}</span>`}</div>`;
+  const n = `<span class="qn">${i + 1}</span>`, m = mark(p);
+  if (W.fmt === 'h') return `<div class="q${m}" data-i="${i}">${n}<span class="heq">${eqHTML(p, false, i)}</span></div>`;
+  if (W.fmt === 'v') return `<div class="q${p.op === 'bond' ? ' bondq' : ''}${m}" data-i="${i}">${n}${vHTML(p, i)}</div>`;
+  return `<div class="q${m}" data-i="${i}">${n}${picHTML(p, i)}${p.op === 'bond' ? '' : `<span class="heq">${eqHTML(p, false, i)}</span>`}</div>`;
 }
 function renderSheet() {
   const per = perPage(), title = (W.title.trim() || autoTitle()).replace(/[<>&]/g, '');
@@ -778,7 +823,7 @@ function renderSheet() {
     }
   }
   $('#pages').innerHTML = pages.join('');
-  fitPages();
+  fitPages(); paintAct();
 }
 function fitPages() {
   const w = $('#pagesWrap').clientWidth; if (!w) return;
@@ -797,10 +842,51 @@ function renderSheetCtl() {
   seg($('#wKind'), KINDS, S.kind, v => { S.kind = v; save(); renderPicker(); renderSheetCtl(); renderSheet(); if (P) loadProblem(P, false); });
   seg($('#wFlags'), [['big', '큰 글씨'], ['key', '정답지']], ['big', 'key'].filter(k => W[k]), v => { W[v] = !W[v]; v === 'big' ? remake() : (renderSheetCtl(), renderSheet()); });
   $('#pgNum').textContent = W.pages;
+  seg($('#wMode'), [['solve', '답 쓰기'], ['edit', '문제 고치기']], W.mode, v => { W.mode = v; setAct(null); renderSheetCtl(); });
+  $('#wTip').textContent = W.mode === 'solve'
+    ? '답 칸을 누르고 아래 숫자판이나 키보드 숫자로 답을 넣어 보세요. 다 풀면 ‘채점하기’를 눌러요.'
+    : '문제를 누르면 숫자를 고치거나 지울 수 있어요. 인쇄할 때 용지는 A4, 여백은 ‘없음’ 또는 ‘기본’으로 두세요.';
+  $('#wGrade').textContent = W.graded ? '채점 지우기' : '채점하기';
+}
+/* 학습지 답 쓰기: 눌러서 고르고 숫자판·키보드로 입력 */
+const slotEl = a => a && $(`#pages .sheet:not(.key) .ans[data-q="${a.q}"][data-f="${a.f}"]`);
+function paintAct() {
+  $$('#pages .ans.act').forEach(e => e.classList.remove('act'));
+  const el = W.mode === 'solve' ? slotEl(W.act) : null;
+  if (el) el.classList.add('act');
+  $('#wPad').hidden = !el;
+  document.body.classList.toggle('padopen', !!el);
+  return el;
+}
+function setAct(a) { W.act = a; const el = paintAct(); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+function pressW(k) {
+  if (!W.act) return;
+  if (k === 'close') return setAct(null);
+  if (k === 'next' || k === 'prev') {
+    const all = $$('#pages .sheet:not(.key) .ans'), i = all.indexOf(slotEl(W.act)) + (k === 'next' ? 1 : -1);
+    return setAct(all[i] ? { q: +all[i].dataset.q, f: +all[i].dataset.f } : (k === 'next' ? null : W.act));
+  }
+  const p = W.list[W.act.q]; if (!p) return;
+  p.in = p.in || [];
+  const v = p.in[W.act.f] || '';
+  p.in[W.act.f] = k === 'del' ? v.slice(0, -1) : v.length >= 5 ? v : v === '0' ? k : v + k;
+  const el = slotEl(W.act), q = el.closest('.q');
+  el.textContent = p.in[W.act.f];
+  q.classList.remove('right', 'wrong');
+  const m = mark(p).trim(); if (m) q.classList.add(m);
+  if (W.graded) paintScore();
+}
+function paintScore(speak) {
+  const done = W.list.filter(p => answers(p).some((_, k) => inVal(p, k) !== '')).length;
+  const good = W.list.filter(p => answers(p).every((a, k) => inVal(p, k) !== '' && +inVal(p, k) === a)).length;
+  const t = W.graded ? `${W.list.length}문제 가운데 ${good}문제를 맞혔어요.` + (done < W.list.length ? ` 아직 안 푼 문제가 ${W.list.length - done}개 있어요.` : '') : '';
+  $('#wScore').textContent = t; $('#wScore').hidden = !t;
+  if (speak && t) say(t);
 }
 function remake(newSeed) {
   if (newSeed) W.seed = 1000 + Math.floor(Math.random() * 9000);
-  makeList(); renderSheetCtl(); renderSheet();
+  W.act = null; W.graded = false;
+  makeList(); renderSheetCtl(); renderSheet(); paintScore();
 }
 $('#pgDown').onclick = () => { W.pages = Math.max(1, W.pages - 1); remake(); };
 $('#pgUp').onclick = () => { W.pages = Math.min(5, W.pages + 1); remake(); };
@@ -808,20 +894,32 @@ $('#wTitle').oninput = e => { W.title = e.target.value; renderSheet(); };
 $('#wNew').onclick = () => remake(true);
 $('#wPrint').onclick = () => window.print();
 $('#pages').addEventListener('click', e => {
-  const q = e.target.closest('.sheet:not(.key) .q'); if (!q) return;
+  const q = e.target.closest('.sheet:not(.key) .q'); if (!q) return setAct(null);
   const i = +q.dataset.i;
+  if (W.mode === 'solve') {
+    const s = e.target.closest('.ans') || q.querySelector('.ans');
+    return setAct(s ? { q: +s.dataset.q, f: +s.dataset.f } : null);
+  }
   openEdit(W.list[i], p => { W.list[i] = p; renderSheet(); }, {
-    onDel: () => { W.list.splice(i, 1); renderSheet(); },
+    onDel: () => { W.list.splice(i, 1); W.act = null; renderSheet(); },
     onRand: op => { W.list[i] = sheetGen(op, Math.random); renderSheet(); },
   });
 });
 addEventListener('resize', fitPages);
+$('#wPad').innerHTML = [1, 2, 3, 4, 5].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('') +
+  `<button type="button" class="del" data-k="del" aria-label="지우기">${ic('del')}</button>` +
+  [6, 7, 8, 9, 0].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('') +
+  '<button type="button" class="ok" data-k="next">다음</button><button type="button" class="x" data-k="close" aria-label="숫자판 닫기">닫기</button>';
+$('#wPad').onclick = e => { const b = e.target.closest('button'); if (b) pressW(b.dataset.k); };
+$('#wGrade').onclick = () => { W.graded = !W.graded; renderSheetCtl(); renderSheet(); paintScore(true); };
+$('#wClear').onclick = () => { W.list.forEach(p => { delete p.in; }); W.graded = false; W.act = null; renderSheetCtl(); renderSheet(); paintScore(); };
 
 /* ───────── 머리 단추 · 화면 ───────── */
 function showTab(t) {
   $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   $('#play').hidden = t !== 'play'; $('#sheet').hidden = t !== 'sheet';
-  if (t === 'sheet') fitPages();
+  if (t === 'sheet') fitPages(); else setAct(null);
+  document.body.dataset.op = t === 'play' ? S.op : '';
   history.replaceState(null, '', t === 'sheet' ? '#sheet' : location.pathname + location.search);
 }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
@@ -837,14 +935,17 @@ $('#zmDown').onclick = stepView('zm', -1, ZM.length - 1); $('#zmUp').onclick = s
 
 function paintSettings() {
   seg($('#rateSeg'), RATES, S.rate, v => { S.rate = +v; save(); paintSettings(); say('이 빠르기로 말해요.'); });
-  $('#things').innerHTML = THINGS.map(([c, n]) => `<button type="button" data-c="${c}" class="${c === S.thing ? 'on' : ''}" aria-label="${n}" title="${n}"><img src="vendor/twemoji/${c}.svg" alt=""></button>`).join('');
+  $('#things').innerHTML = `<button type="button" data-c="mix" class="mixbtn${S.thing === 'mix' ? ' on' : ''}">문제마다 다른 물건으로 바꾸기</button>` +
+    THING_GROUPS.map(([g, list]) => `<span class="grp">${g}</span>` + list.map(([c, n]) =>
+      `<button type="button" data-c="${c}" class="${c === S.thing ? 'on' : ''}" aria-label="${n}" title="${n}"><img src="vendor/twemoji/${c}.svg" alt=""></button>`).join('')).join('');
 }
 $('#things').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  S.thing = b.dataset.c; save(); paintSettings(); renderSheet(); if (P) loadProblem(P, false);
+  S.thing = b.dataset.c; save(); paintSettings(); renderPicker(); renderSheet(); if (P) { delete P.thing; loadProblem(P, false); }
 };
 $('#setBtn').innerHTML = ic('set') + '설정';
 $('#setBtn').onclick = () => { paintSettings(); $('#setDlg').showModal(); };
+$('#thingBtn').onclick = () => { paintSettings(); $('#setDlg').showModal(); };
 $('#fullBtn').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); };
 
 $('#sayBtn').innerHTML = ic('vol');
@@ -865,6 +966,15 @@ $('#pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button
 $('#pad').onclick = e => { const b = e.target.closest('button'); if (b) press(b.dataset.k); };
 $('#eq').onclick = e => { const b = e.target.closest('.box'); if (b) { active = +b.dataset.f; paintFields(); } };
 addEventListener('keydown', e => {
+  if (!$('#sheet').hidden && W.act && W.mode === 'solve' && !document.querySelector('dialog[open]') && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) {
+    if (/^\d$/.test(e.key)) pressW(e.key);
+    else if (e.key === 'Backspace') pressW('del');
+    else if (e.key === 'Enter' || e.key === 'Tab' || e.key === 'ArrowRight' || e.key === 'ArrowDown') pressW(e.shiftKey ? 'prev' : 'next');
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') pressW('prev');
+    else if (e.key === 'Escape') pressW('close');
+    else return;
+    e.preventDefault(); return;
+  }
   if ($('#play').hidden || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
   if (/^\d$/.test(e.key)) press(e.key);
