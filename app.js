@@ -25,7 +25,14 @@ const LEVELS = [[1, '한 자리'], [2, '두 자리'], [3, '세 자리'], [4, '�
 const KINDS = [['obj', '물건'], ['block', '수모형'], ['money', '돈']];
 const THINGS = [['1f34e', '사과'], ['1f353', '딸기'], ['1f34a', '귤'], ['1f36a', '과자'], ['1f36c', '사탕'],
   ['2b50', '별'], ['1f4d5', '책'], ['26bd', '공'], ['1f95a', '달걀'], ['1f33c', '꽃']];
-const NATIVE = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열하나', '열둘', '열셋', '열넷', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스물'];
+/* 수를 일, 이, 삼 … 방식(한자어 수)으로 읽기 */
+function sino(n) {
+  if (n === 0) return '영';
+  const D = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'], U = [[10000, '만'], [1000, '천'], [100, '백'], [10, '십']];
+  let s = '';
+  for (const [u, name] of U) { const d = Math.floor(n / u); n %= u; if (d) s += (d > 1 ? sino(d) : '') + name; }
+  return s + D[n];
+}
 
 const IC = {
   vol: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
@@ -297,7 +304,7 @@ function split(zid, u, o = {}) {
 let sayTimer = 0;
 function countSay(n, u = 1) {
   clearTimeout(sayTimer);
-  sayTimer = setTimeout(() => say(u === 1 && n <= 20 ? NATIVE[n] : String(n)), 60);
+  sayTimer = setTimeout(() => say(sino(n)), 60);
 }
 async function act(fn, text) {
   if (busy) return; busy = true;
@@ -392,7 +399,7 @@ const Mul = {
   fillNext() {
     const k = ++this.k, z = Z['G' + k];
     z.el.classList.remove('empty');
-    popIn(fill(z, P.a)); setTag(z, P.a * k); say(String(P.a * k));
+    popIn(fill(z, P.a)); setTag(z, P.a * k); say(sino(P.a * k));
     return sleep(380);
   },
   tap(z, u) {
